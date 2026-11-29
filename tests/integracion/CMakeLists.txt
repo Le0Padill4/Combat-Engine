@@ -37,3 +37,13 @@ if(MSVC)
 else()
     target_compile_options(bench_integrado PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+add_executable(bench_historial ../../benchmarks/integracion_historial/bench_historial.cpp
+    ../../src/personajes/personaje.cpp ../../src/combat/turno.cpp ../../src/combat/combate.cpp)
+target_compile_features(bench_historial PRIVATE cxx_std_17)
+target_include_directories(bench_historial PRIVATE ../../src/headers ../../src/combat ../../src/integracion)
+if(MSVC)
+    target_compile_options(bench_historial PRIVATE /utf-8 /W4)
+else()
+    target_compile_options(bench_historial PRIVATE -Wall -Wextra -Wpedantic)
+endif()

@@ -1,0 +1,17 @@
+escenario,candidato,n,mediana_ns
+solo_lecturas,circular,32,43167
+solo_lecturas,circular,128,123417
+solo_lecturas,circular,512,463458
+solo_lecturas,circular,2048,1265375
+solo_lecturas,lista,32,43334
+solo_lecturas,lista,128,135625
+solo_lecturas,lista,512,507166
+solo_lecturas,lista,2048,1569958
+mitad_anulaciones,circular,32,55875
+mitad_anulaciones,circular,128,285250
+mitad_anulaciones,circular,512,2244291
+mitad_anulaciones,circular,2048,11699125
+mitad_anulaciones,lista,32,56583
+mitad_anulaciones,lista,128,203584
+mitad_anulaciones,lista,512,1481167
+mitad_anulaciones,lista,2048,9363416
