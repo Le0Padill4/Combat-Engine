@@ -1,6 +1,7 @@
 #include "turno.h"
 #include "leo1.h"
 #include <cassert>
+#include <climits>
 
 int main() {
     Personaje a("A", 100, 30, 20, 8);
@@ -37,5 +38,12 @@ int main() {
     protegido.setdefiende(true);
     aplicarTurno(debil, protegido, AccionCombate::normal);
     assert(protegido.getHp() == 10);  // 1 / 2 = 0 con división entera.
+    Personaje limite("Limite", 10, INT_MAX, 1, 0);
+    Personaje rival("Rival", 10, 0, 1, 0);
+    limite.setKi(INT_MAX - 1);
+    aplicarTurno(limite, rival, AccionCombate::defender);
+    assert(limite.getKi() == INT_MAX);
+    aplicarTurno(limite, rival, AccionCombate::normal);
+    assert(limite.getKi() == INT_MAX);
     return 0;
 }
