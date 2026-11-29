@@ -34,3 +34,16 @@ c++ -std=c++17 -Wall -Wextra -Werror -Isrc/headers -Isrc/combat tests/i2/test_tu
 Resultado: 10.000 coincidencias. No prueba personajes derivados, secuencias de
 operaciones del motor completo, ranking ni rendimiento; no reemplaza la prueba
 exigida por CMP3002 para el motor completo.
+
+## Cobertura adicional de secuencia y clases derivadas
+
+El PR de secuencia incorpora las bases de #7 y #6 para ejecutar los tests en conjunto;
+ambos siguen siendo dependencias pendientes de integración. `tests/i2/CMakeLists.txt`
+registra ahora turno, secuencia de combate, diferencial de turno y derivados. La suite
+comprueba despacho virtual normal/especial, ki insuficiente, saturación de ki con
+`INT_MAX` y los cuatro personajes derivados. En macOS se compilaron y ejecutaron
+las cuatro pruebas con clang++ C++17; derivados pasó también con UBSan. Antes del
+arreglo, UBSan detectó desbordamiento firmado al sumar ki próximo a `INT_MAX`.
+El diferencial sigue cubriendo acciones del personaje base, no el motor completo.
+CMake/CTest locales no se ejecutaron porque CMake no está instalado; deben validarse
+mediante CI. El comportamiento de daño de las clases existentes se conserva.

@@ -12,3 +12,8 @@ Feature: Secuencia de combate por turnos
   Scenario: resultado
     When un combatiente pierde toda su vida
     Then el combate termina y el combatiente vivo es el ganador
+  Scenario: La recuperación de ki se limita al máximo incluso en valores extremos
+    Given un personaje con ki máximo igual al mayor entero representable
+    And su ki actual está a una unidad del máximo
+    When defiende o ataca normalmente
+    Then el ki queda limitado al máximo sin desbordamiento
