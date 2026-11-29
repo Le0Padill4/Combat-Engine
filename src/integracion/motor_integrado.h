@@ -29,9 +29,10 @@ struct RespuestaCombate {
 // El llamador conserva la propiedad y tipo dinámico de los dos personajes.
 // Una secuencia incompleta puede modificar sus estados vivos, pero no resultados.
 // La clave de evento debe ser no nula y se consume solo al registrar una pelea.
+template <typename Registro = i1::RegistroPersonajesHash, typename Ranking = i3::RankingAVL>
 class MotorIntegrado {
-    i1::RegistroPersonajesHash registro_;
-    i3::MotorResultados<i3::RankingAVL, i3::HistorialCircular, i3::IndiceHashI1> resultados_;
+    Registro registro_;
+    i3::MotorResultados<Ranking, i3::HistorialCircular, i3::IndiceHashI1> resultados_;
     std::unordered_set<std::uint64_t> claves_;
     std::vector<std::string> ids_;
 public:

@@ -66,6 +66,27 @@ int main() {
     assert(motor.jugar("007", "008", extremo, otra, 5, {AccionCombate::especial}).estado == EstadoCombate::atributos_fuera_de_rango);
     assert(extremo.getHp() == 10 && otra.getHp() == 10);
     assert(motor.verificar_invariantes());
+    // Los candidatos del benchmark operan con el mismo contrato completo.
+    integracion::MotorIntegrado<i1::RegistroPersonajesHash, i3::RankingAVL> hash_avl(20);
+    integracion::MotorIntegrado<i1::RegistroPersonajesOrdenado, i3::RankingArreglo> array(20);
+    for (int i = 0; i < 10; ++i) {
+        const auto id = std::to_string(i);
+        Personaje p(id, 10, 30, 15, 0);
+        const auto perfil = i1::perfil_desde_personaje(id, p);
+        assert(hash_avl.registrar(perfil) == array.registrar(perfil));
+        assert(hash_avl.buscar(id) == array.buscar(id));
+    }
+    for (int i = 0; i < 9; ++i) {
+        const auto x = std::to_string(i), y = std::to_string(i + 1);
+        Personaje a1(x, 10, 30, 15, 0), b1(y, 10, 30, 15, 0);
+        Personaje a2(x, 10, 30, 15, 0), b2(y, 10, 30, 15, 0);
+        const auto r1 = hash_avl.jugar(x, y, a1, b1, i + 10, {AccionCombate::normal});
+        const auto r2 = array.jugar(x, y, a2, b2, i + 10, {AccionCombate::normal});
+        assert(r1.estado == r2.estado && r1.id_combate == r2.id_combate);
+        assert(hash_avl.top_k(10) == array.top_k(10));
+        assert(hash_avl.ultimos(20) == array.ultimos(20));
+        assert(hash_avl.verificar_invariantes() && array.verificar_invariantes());
+    }
     std::cout.rdbuf(anterior);
     std::cout << "Integracion registro, combate, ranking, historial y estadisticas: OK\n";
 }

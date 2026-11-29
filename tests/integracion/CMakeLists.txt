@@ -13,3 +13,14 @@ foreach(test_name test_motor_integrado test_motor_diferencial)
     endif()
     add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
+
+# Compile the benchmark in CI; published timings are produced separately.
+add_executable(bench_integrado ../../benchmarks/integracion/bench_motor.cpp
+    ../../src/personajes/personaje.cpp ../../src/combat/turno.cpp ../../src/combat/combate.cpp)
+target_compile_features(bench_integrado PRIVATE cxx_std_17)
+target_include_directories(bench_integrado PRIVATE ../../src/headers ../../src/combat ../../src/integracion)
+if(MSVC)
+    target_compile_options(bench_integrado PRIVATE /utf-8 /W4)
+else()
+    target_compile_options(bench_integrado PRIVATE -Wall -Wextra -Wpedantic)
+endif()
