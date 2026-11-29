@@ -671,17 +671,25 @@ void pruebas_adaptador() {
     b.vivo = false;  // ambos caidos: empate
     r = resultado_desde_combate(c, a, b, "goku", "vegeta");
     CHECK(r.has_value() && r->id_ganador.empty());
-    // Ganador que no es ninguno de los dos: el motor lo rechaza.
+    // Ganador ajeno: no producir un evento con un ID centinela que pueda ser valido.
     struct Raro : CombateFalso {
         PersonajeFalso* x;
         const PersonajeFalso* ganador() const { return x; }
     } raro{{&a, &b, 1}, &otro};
-    r = resultado_desde_combate(raro, a, b, "goku", "vegeta");
+    CHECK(lanza_invalid_argument([&] {
+        (void)resultado_desde_combate(raro, a, b, "goku", "vegeta");
+    }));
+    const std::string antiguo_centinela = std::string(1, '\x01') + "<desconocido>";
+    CHECK(lanza_invalid_argument([&] {
+        (void)resultado_desde_combate(raro, a, b, antiguo_centinela, "vegeta");
+    }));
+    CHECK(lanza_invalid_argument([&] {
+        (void)resultado_desde_combate(raro, a, b, "goku", antiguo_centinela);
+    }));
     using M = MotorResultados<RankingAVL, HistorialCircular>;
     M m(8);
     m.registrar_luchador("goku");
     m.registrar_luchador("vegeta");
-    CHECK(r.has_value() && m.registrar_resultado(*r).estado == EstadoRegistro::ganador_invalido);
     // Flujo completo con idempotencia.
     a.vivo = true; b.vivo = false;
     r = resultado_desde_combate(c, a, b, "goku", "vegeta", 9);
