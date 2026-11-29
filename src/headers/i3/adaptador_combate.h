@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <stdexcept>
 
 #include "tipos.h"
 
@@ -22,6 +23,7 @@ namespace combat::i3 {
 // registrar). Si termino sin ganador unico (ambos caidos) se registra empate.
 // Nota: Combate::ganador() == nullptr tambien ocurre si no termino; por eso
 // se consulta terminado() primero.
+// Un ganador ajeno lanza invalid_argument; nunca se codifica como un ID ficticio.
 template <typename C, typename P>
 std::optional<ResultadoCombate> resultado_desde_combate(
     const C& combate, const P& primero, const P& segundo,
@@ -41,9 +43,7 @@ std::optional<ResultadoCombate> resultado_desde_combate(
     } else if (static_cast<const void*>(g) == static_cast<const void*>(&segundo)) {
         r.id_ganador = id_segundo;
     } else {
-        // Ganador que no es ninguno de los dos: se deja un id imposible para
-        // que el motor responda ganador_invalido en vez de adivinar.
-        r.id_ganador = "\x01<desconocido>";
+        throw std::invalid_argument("winner does not belong to this combat");
     }
     return r;
 }
