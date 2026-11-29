@@ -1,5 +1,12 @@
 #include "turno.h"
 
+namespace {
+void acumularKi(Personaje& actor, int cantidad) {
+    const int disponible = actor.getKiMax() - actor.getKi();
+    actor.setKi(cantidad >= disponible ? actor.getKiMax() : actor.getKi() + cantidad);
+}
+}
+
 ResultadoTurno aplicarTurno(Personaje& actor, Personaje& objetivo, AccionCombate accion) {
     ResultadoTurno resultado{EstadoTurno::ejecutado, objetivo.getHp(), objetivo.getHp(),
                              actor.getKi(), actor.getKi(), false};
@@ -21,7 +28,7 @@ ResultadoTurno aplicarTurno(Personaje& actor, Personaje& objetivo, AccionCombate
     switch (accion) {
     case AccionCombate::normal:
         actor.atacarNormal(objetivo);
-        actor.setKi(actor.getKi() + 15);
+        acumularKi(actor, 15);
         break;
     case AccionCombate::especial:
         resultado.especial_sin_ki = actor.getKi() < actor.getKiEspecial();
@@ -29,7 +36,7 @@ ResultadoTurno aplicarTurno(Personaje& actor, Personaje& objetivo, AccionCombate
         break;
     case AccionCombate::defender:
         actor.setdefiende(true);
-        actor.setKi(actor.getKi() + 10);
+        acumularKi(actor, 10);
         break;
     }
     resultado.hp_objetivo_despues = objetivo.getHp();
