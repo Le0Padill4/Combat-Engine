@@ -1,0 +1,22 @@
+name: I2 combat integration
+on:
+  pull_request:
+  push:
+    branches: ['codex/i2-motor-integrado-20261128']
+permissions:
+  contents: read
+jobs:
+  integrated-combat:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure integration tests
+        run: cmake -S tests/integracion -B build-integracion -DCMAKE_BUILD_TYPE=Debug
+      - name: Build integration tests
+        run: cmake --build build-integracion --config Debug
+      - name: Run integration tests
+        run: ctest --test-dir build-integracion -C Debug --output-on-failure
