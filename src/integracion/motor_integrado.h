@@ -29,10 +29,11 @@ struct RespuestaCombate {
 // El llamador conserva la propiedad y tipo dinámico de los dos personajes.
 // Una secuencia incompleta puede modificar sus estados vivos, pero no resultados.
 // La clave de evento debe ser no nula y se consume solo al registrar una pelea.
-template <typename Registro = i1::RegistroPersonajesHash, typename Ranking = i3::RankingAVL>
+template <typename Registro = i1::RegistroPersonajesHash, typename Ranking = i3::RankingAVL,
+          typename Historial = i3::HistorialCircular>
 class MotorIntegrado {
     Registro registro_;
-    i3::MotorResultados<Ranking, i3::HistorialCircular, i3::IndiceHashI1> resultados_;
+    i3::MotorResultados<Ranking, Historial, i3::IndiceHashI1> resultados_;
     std::unordered_set<std::uint64_t> claves_;
     std::vector<std::string> ids_;
 public:
@@ -89,6 +90,22 @@ public:
 
     std::optional<i3::Estadisticas> estadisticas(const std::string& id) const {
         return resultados_.estadisticas(id);
+    }
+    std::optional<std::size_t> posicion(const std::string& id) const {
+        return resultados_.posicion(id);
+    }
+    // Only events still in the bounded history can be cancelled. The external
+    // key remains reserved for evicted events, matching MotorResultados.
+    bool anular_resultado(std::uint64_t id_combate) {
+        const auto eventos = resultados_.ultimos(std::numeric_limits<std::size_t>::max());
+        for (const auto& evento : eventos) {
+            if (evento.id_combate == id_combate) {
+                if (!resultados_.anular_resultado(id_combate)) return false;
+                claves_.erase(evento.resultado.id_externo);
+                return true;
+            }
+        }
+        return false;
     }
     std::vector<i3::EntradaRanking> top_k(std::size_t k) const { return resultados_.top_k(k); }
     std::vector<i3::EventoCombate> ultimos(std::size_t n) const { return resultados_.ultimos(n); }

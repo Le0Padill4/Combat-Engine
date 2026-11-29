@@ -1,5 +1,32 @@
 # Integración provisional de Combat-Engine
 
+## Actualización de integración
+
+Los PR #6, #7, #8, #9, #10 y #12 se integraron en `main`. El adaptador
+rechaza ganadores ajenos; las referencias históricas a dependencias o al
+defecto pendiente en el texto de abajo describen la instantánea anterior.
+La integración sigue pendiente de revisión independiente.
+
+El motor expone `posicion(id)` y `anular_resultado(id)` mediante I3.
+La anulación busca el evento dentro de la ventana, revierte estadísticas y
+ranking y libera su clave externa. Un evento expulsado no se puede anular y su
+clave permanece reservada. La búsqueda del evento copia hasta H elementos:
+cuesta O(H) tiempo y espacio temporal, además de la anulación y mantenimiento
+de ranking de I3. El parámetro opcional de historial permite contrastar el
+buffer circular con la lista doble de I3 bajo el mismo contrato.
+
+Con clang++ C++17, ASan/UBSan y advertencias como errores pasaron las pruebas
+de posición, anulación, expulsión y reutilización de clave. Una secuencia
+reproducible de 10.000 operaciones mixtas comparó ambos historiales con
+modelos de listas: 166 combates registrados, 74 anulados, 1.146 claves
+duplicadas y 41 solicitudes con IDs ausentes. Comprueba registros, búsquedas,
+combates, anulaciones, posiciones, top-K, historial y estadísticas. El fixture
+usa luchadores base de atributos uniformes y combates de un turno; no cubre en
+esa secuencia habilidades derivadas, empates ni todos los valores extremos.
+Las clases derivadas se prueban por separado.
+
+## Instantánea anterior
+
 Esta rama depende de los PR #6, #7, #8, #9 y #10; incorpora temporalmente los
 heads de I1 e I3 para compilar la integración. No sustituye su revisión ni
 corrige por cuenta propia los archivos de otros integrantes. No fusionar hasta
