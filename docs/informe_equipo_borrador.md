@@ -71,6 +71,14 @@ válida sin esa revisión.
 
 ## Diseño elegido e invariantes
 
+I1 ratifica alta y búsqueda con el alcance espacial y los costos compartidos
+del anexo [`CIERRE_ACADEMICO_20261130.md`](integrante1/CIERRE_ACADEMICO_20261130.md).
+En particular, O(L+P) es el costo del registro hash aislado: el alta integrada
+también mantiene el ranking, por lo que con AVL suma O(L log N). La ventaja
+espacial del vector es estimada y parcial; no equivale a memoria residente de
+todo el motor. El anexo conserva los límites de la referencia mixta y las
+preguntas de defensa sobre módulos de I2/I3. Se somete a revisión del equipo.
+
 La configuración por defecto usa hash propia para perfiles, AVL propio para
 ranking y buffer circular para eventos: tres familias, con hash y AVL
 implementados por el equipo. Las claves del registro son únicas y pertenecen
