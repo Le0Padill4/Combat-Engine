@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420">
+<rect width="100%" height="100%" fill="white"/>
+<text x="90" y="25" font-family="sans-serif">Historial integrado: mediana del lote, ms (escala log)</text>
+<path d="M 90 50 V 320 H 650" fill="none" stroke="black"/>
+<text x="120" y="340" text-anchor="middle" font-family="sans-serif">32</text>
+<text x="290" y="340" text-anchor="middle" font-family="sans-serif">128</text>
+<text x="460" y="340" text-anchor="middle" font-family="sans-serif">512</text>
+<text x="630" y="340" text-anchor="middle" font-family="sans-serif">2048</text>
+<polyline points="120,302.9 290,258.7 460,203.0 630,160.7" fill="none" stroke="#2364aa" stroke-width="2"/>
+<polyline points="120,302.8 290,254.7 460,199.2 630,151.6" fill="none" stroke="#2364aa" stroke-width="2" stroke-dasharray="6,4"/>
+<polyline points="120,292.1 290,223.4 460,136.6 630,67.1" fill="none" stroke="#cb4b35" stroke-width="2"/>
+<polyline points="120,291.5 290,237.6 460,154.1 630,76.4" fill="none" stroke="#cb4b35" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="5" y="55" font-family="sans-serif">17.55 ms</text>
+<text x="5" y="320" font-family="sans-serif">0.03 ms</text>
+<text x="90" y="370" font-family="sans-serif" fill="#2364aa">Azul: lecturas</text>
+<text x="330" y="370" font-family="sans-serif" fill="#cb4b35">Rojo: mitad anulaciones</text>
+<text x="90" y="395" font-family="sans-serif">Continuo: circular; discontinuo: lista</text>
+</svg>

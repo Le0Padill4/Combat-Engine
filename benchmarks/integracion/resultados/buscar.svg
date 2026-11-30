@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" viewBox="0 0 760 400">
+<rect width="100%" height="100%" fill="white"/>
+<text x="95" y="22" font-family="sans-serif" font-size="16">buscar: lote integrado, mediana en ms (eje log)</text>
+<path d="M 95 40 V 320 H 650" fill="none" stroke="black"/>
+<text x="120" y="345" text-anchor="middle" font-family="sans-serif" font-size="12">32</text>
+<text x="290" y="345" text-anchor="middle" font-family="sans-serif" font-size="12">128</text>
+<text x="460" y="345" text-anchor="middle" font-family="sans-serif" font-size="12">512</text>
+<text x="630" y="345" text-anchor="middle" font-family="sans-serif" font-size="12">2048</text>
+<polyline points="120,294.6 290,232.6 460,151.3 630,59.8" fill="none" stroke="#2364aa" stroke-width="2"/>
+<text x="100" y="360" font-family="sans-serif" font-size="11" fill="#2364aa">pocas_consultas: arreglo_ordenado</text>
+<polyline points="120,300.2 290,234.7 460,166.2 630,134.4" fill="none" stroke="#2364aa" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="400" y="360" font-family="sans-serif" font-size="11" fill="#2364aa">pocas_consultas: hash (discontinua)</text>
+<polyline points="120,288.2 290,220.7 460,147.1 630,62.5" fill="none" stroke="#cb4b35" stroke-width="2"/>
+<text x="100" y="380" font-family="sans-serif" font-size="11" fill="#cb4b35">muchas_consultas: arreglo_ordenado</text>
+<polyline points="120,295.8 290,225.2 460,176.8 630,135.5" fill="none" stroke="#cb4b35" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="400" y="380" font-family="sans-serif" font-size="11" fill="#cb4b35">muchas_consultas: hash (discontinua)</text>
+<text x="4" y="45" font-family="sans-serif" font-size="11">6.972 ms</text>
+<text x="4" y="320" font-family="sans-serif" font-size="11">0.023 ms</text>
+</svg>
