@@ -66,6 +66,52 @@
         }
     }
 
+    // Busca, una sola vez, la primera imagen disponible para cada tipo de acción.
+    const LogoAssets = (() => {
+        const found = {};
+        const candidates = global.AttackAnimationCatalog?.logoEffects || {};
+        Object.entries(candidates).forEach(([effect, sources]) => {
+            const tryAt = (index) => {
+                if (index >= sources.length) return;
+                const probe = new Image();
+                probe.onload = () => { found[effect] = sources[index]; };
+                probe.onerror = () => tryAt(index + 1);
+                probe.src = sources[index];
+            };
+            tryAt(0);
+        });
+        return Object.freeze({ get: (effect) => found[effect] || null });
+    })();
+
+    // Logo que viaja del atacante al objetivo (ataque) o que se carga en el
+    // centro de la arena antes de caer sobre el objetivo (definitiva).
+    class LogoAttackEffect extends EffectComponent {
+        mount({ src, ultimate }) {
+            const wrapper = document.createElement("span");
+            wrapper.className = `battle-fx__logo ${ultimate ? "battle-fx__logo--ultimate" : "battle-fx__logo--attack"}`;
+            if (ultimate) {
+                for (let index = 0; index < 3; index += 1) {
+                    const ring = document.createElement("i");
+                    ring.className = "battle-fx__logo-ring";
+                    ring.style.setProperty("--ring-index", index);
+                    wrapper.append(ring);
+                }
+            }
+            const image = document.createElement("img");
+            image.src = src;
+            image.alt = "";
+            image.decoding = "async";
+            wrapper.append(image);
+            this.append(wrapper);
+
+            const burst = document.createElement("span");
+            burst.className = `battle-fx__logo-burst ${ultimate ? "is-ultimate" : ""}`;
+            const burstImage = image.cloneNode();
+            burst.append(burstImage);
+            this.append(burst);
+        }
+    }
+
     class DamageNumber extends EffectComponent {
         show({ target, amount, arena }) {
             if (amount <= 0) return null;
@@ -88,6 +134,7 @@
             this.effectName = effectName;
             this.positionEffect = positionEffect;
             this.timers = new Set();
+            this.logo = null;
             this.component = null;
             this.damageNumber = new DamageNumber(layer);
             this.damageTimer = null;
@@ -107,6 +154,8 @@
             this.timers.clear();
             this.component?.clear();
             this.component = null;
+            this.logo?.clear();
+            this.logo = null;
             if (!keepDamage) {
                 window.clearTimeout(this.damageTimer);
                 this.damageTimer = null;
@@ -119,6 +168,7 @@
             delete this.arena.dataset.animation;
             delete this.arena.dataset.effectKind;
             delete this.arena.dataset.actor;
+            delete this.arena.dataset.logo;
             this.effectName.textContent = "";
         }
 
@@ -155,6 +205,14 @@
                 actorImage: actor.querySelector("img"),
                 arena: this.arena,
             });
+
+            const logoSrc = LogoAssets.get(state.effect);
+            if (logoSrc) {
+                const ultimate = state.effect === "especial";
+                this.logo = new LogoAttackEffect(this.layer);
+                this.logo.mount({ src: logoSrc, ultimate });
+                this.arena.dataset.logo = ultimate ? "ultimate" : "attack";
+            }
 
             void this.arena.offsetWidth;
             this.arena.classList.add("is-playing-effect");
@@ -195,6 +253,8 @@
 
     global.AttackEffects = Object.freeze({
         AttackAnimationController,
+        LogoAssets,
+        LogoAttackEffect,
         CloneAttackEffect,
         PaperAttackEffect,
         ProjectileEffect,
