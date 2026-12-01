@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(CombatIntegracion LANGUAGES CXX)
 enable_testing()
-foreach(test_name test_motor_integrado test_motor_diferencial test_anulacion_posicion test_motor_mixto)
+foreach(test_name test_motor_integrado test_motor_diferencial test_anulacion_posicion test_motor_mixto test_consola_resultados)
     add_executable(${test_name} ${test_name}.cpp ../../src/personajes/personaje.cpp
         ../../src/personajes/leo1.cpp ../../src/combat/turno.cpp ../../src/combat/combate.cpp)
     target_compile_features(${test_name} PRIVATE cxx_std_17)
