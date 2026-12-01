@@ -1,0 +1,36 @@
+name: Motor C++ en WebAssembly
+
+on:
+  pull_request:
+  push:
+    branches: [main, post-entrega]
+
+permissions:
+  contents: read
+
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    env:
+      WASI_SDK_URL: https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-27/wasi-sdk-27.0-x86_64-linux.tar.gz
+      WASI_SDK_SHA256: b7d4d944c88503e4f21d84af07ac293e3440b1b6210bfd7fe78e0afd92c23bc2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar wasi-sdk 27 (versión y hash fijos)
+        run: |
+          curl -sSL -o /tmp/wasi-sdk.tar.gz "$WASI_SDK_URL"
+          echo "$WASI_SDK_SHA256  /tmp/wasi-sdk.tar.gz" | sha256sum -c -
+          tar xzf /tmp/wasi-sdk.tar.gz -C /tmp
+          echo "WASI_SDK_PATH=/tmp/wasi-sdk-27.0-x86_64-linux" >> "$GITHUB_ENV"
+      - name: Recompilar y comprobar que api/_motor/motor.wasm es el mismo
+        run: |
+          cp api/_motor/motor.wasm /tmp/motor-commit.wasm
+          wasm/build.sh
+          cmp api/_motor/motor.wasm /tmp/motor-commit.wasm
+      - name: Compilar el mismo adaptador en nativo
+        run: g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -DMOTOR_CLI -Isrc/headers -Isrc/combat -Isrc/integracion wasm/motor_api.cpp src/personajes/*.cpp src/combat/turno.cpp src/combat/combate.cpp -o /tmp/motor_cli
+      - name: Diferencial Wasm vs nativo y pruebas de aceptación
+        run: MOTOR_CLI=/tmp/motor_cli node --test tests/wasm/*.test.js tests/web-motor-contrato.test.js

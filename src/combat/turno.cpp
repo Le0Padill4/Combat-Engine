@@ -19,8 +19,13 @@ ResultadoTurno aplicarTurno(Personaje& actor, Personaje& objetivo, AccionCombate
         return resultado;
     }
     if (accion != AccionCombate::normal && accion != AccionCombate::especial &&
-        accion != AccionCombate::defender) {
+        accion != AccionCombate::defender && accion != AccionCombate::cargar_ki) {
         resultado.estado = EstadoTurno::accion_invalida;
+        return resultado;
+    }
+    // Cargar con el Ki al máximo no hace nada y no consume el turno.
+    if (accion == AccionCombate::cargar_ki && actor.getKi() >= actor.getKiMax()) {
+        resultado.estado = EstadoTurno::ki_maximo;
         return resultado;
     }
     // Replica ejecutarTurno en main: incluso un especial sin ki consume el turno.
@@ -37,6 +42,9 @@ ResultadoTurno aplicarTurno(Personaje& actor, Personaje& objetivo, AccionCombate
     case AccionCombate::defender:
         actor.setdefiende(true);
         acumularKi(actor, 10);
+        break;
+    case AccionCombate::cargar_ki:
+        acumularKi(actor, kCargaKi);
         break;
     }
     resultado.hp_objetivo_despues = objetivo.getHp();

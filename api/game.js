@@ -1,129 +1,97 @@
-const CHARACTER_CATALOG = Object.freeze({
-    "personaje-1": {
-        name: "Sexitar",
-        hpMax: 120,
-        kiMax: 80,
-        attack: 18,
-        defense: 20,
-        normalAttack: "Hacer deberes en clases",
-        specialAttack: "Al Cesar lo que es del Cesar",
-        specialCost: 35,
-    },
-    "personaje-2": {
-        name: "François",
-        hpMax: 150,
-        kiMax: 150,
-        attack: 22,
-        defense: 16,
-        normalAttack: "Deberes",
-        specialAttack: "Herencia",
-        specialCost: 40,
-    },
-    "personaje-3": {
-        name: "Leo2",
-        hpMax: 95,
-        kiMax: 100,
-        attack: 17,
-        defense: 11,
-        normalAttack: "Llegar tarde",
-        specialAttack: "Llegar temprano",
-        specialCost: 30,
-    },
-    "personaje-4": {
-        name: "Leo1",
-        hpMax: 90,
-        kiMax: 110,
-        attack: 20,
-        defense: 8,
-        normalAttack: "Crucigrama en clase",
-        specialAttack: "Profe soy becado",
-        specialCost: 25,
-    },
+// API del combate web. Las reglas (daño, Ki, defensa, turnos, ganador) las
+// aplica el motor C++ original compilado a WebAssembly (api/_motor). Este
+// archivo solo guarda la selección y la lista de acciones, arma la vista y los
+// mensajes, y conserva las rutas que usa public/battle.js.
+//
+// El "impacto pendiente" es solo visual: la acción ya quedó aplicada por el
+// motor; /combate/accion devuelve la vista anterior al golpe para que la web
+// anime, y /combate/impacto devuelve la vista posterior. No se calcula daño aquí.
+"use strict";
+
+const motor = require("./_motor/motor.js");
+
+const COOKIE_NAME = "proyecto_final_game";
+const MAX_ACCIONES = 2000;
+const ACCION_WEB_A_MOTOR = Object.freeze({
+    normal: "normal",
+    special: "especial",
+    defend: "defender",
+    charge: "cargar_ki",
 });
 
-const CHARGE_AMOUNT = 25;
-const COOKIE_NAME = "proyecto_final_game";
+let catalogoCache = null;
+function catalogo() {
+    if (!catalogoCache) {
+        catalogoCache = Object.fromEntries(motor.catalogo().map((p) => [p.id, p]));
+    }
+    return catalogoCache;
+}
 
 function createInitialState() {
     return {
         selected: [],
-        fighters: [],
-        turn: 0,
-        pending: null,
-        visual: {
-            effect: "entrada",
-            moveName: "",
-            actor: 1,
-            target: 2,
-            revision: 0,
-            pendingImpact: false,
-            messages: [],
-        },
+        actions: [],
+        revision: 0,
+        pendingImpact: false,
+        visual: { effect: "entrada", moveName: "", actor: 1, target: 2, messages: [] },
     };
 }
 
-function createFighter(id) {
-    const character = CHARACTER_CATALOG[id];
-    return { id, hp: character.hpMax, ki: 0, defending: false };
+function simular(state, acciones = state.actions) {
+    return motor.simular(state.selected[0], state.selected[1], acciones);
 }
 
-function clamp(value, minimum, maximum) {
-    return Math.max(minimum, Math.min(maximum, value));
+// Daño que haría la acción, calculado por el motor sobre una copia de la partida.
+function previsualizar(state, sim, accion) {
+    const prueba = simular(state, [...state.actions, accion]);
+    const turno = prueba.turnos.at(-1);
+    if (!turno || turno.estado !== "ejecutado" || turno.especialSinKi) return null;
+    return turno.hpObjetivoAntes - turno.hpObjetivoDespues;
 }
 
-function estimatedDamage(attacker, defender, special = false) {
-    const attackerStats = CHARACTER_CATALOG[attacker.id];
-    const defenderStats = CHARACTER_CATALOG[defender.id];
-    let damage = special
-        ? (attackerStats.attack * 2) - defenderStats.defense
-        : attackerStats.attack - Math.trunc(defenderStats.defense / 2);
-    damage = Math.max(1, damage);
-    return defender.defending ? Math.trunc(damage / 2) : damage;
-}
-
-function fighterView(fighter, slot, opponent) {
-    const character = CHARACTER_CATALOG[fighter.id];
+function fighterView(state, sim, luchador) {
+    const personaje = catalogo()[luchador.id];
+    const activo = !sim.terminado && sim.siguienteActor === luchador.slot;
+    const especial = activo ? previsualizar(state, sim, "especial") : null;
     return {
-        slot,
-        id: fighter.id,
-        name: character.name,
-        image: `/assets/personajes/${fighter.id}.png`,
-        imageSelect: `/assets/personajes/${fighter.id}.png`,
-        imageBattleFront: `/assets/personajes/battle/${fighter.id}-front.png`,
-        imageBattleBack: `/assets/personajes/battle/${fighter.id}-back.png`,
-        hp: fighter.hp,
-        hpMax: character.hpMax,
-        ki: fighter.ki,
-        kiMax: character.kiMax,
-        defending: fighter.defending,
-        defeated: fighter.hp <= 0,
-        normalAttack: character.normalAttack,
-        normalDamage: estimatedDamage(fighter, opponent),
-        specialAttack: character.specialAttack,
-        specialDamage: estimatedDamage(fighter, opponent, true),
-        specialCost: character.specialCost,
+        slot: luchador.slot,
+        id: luchador.id,
+        name: personaje.nombre,
+        image: `/assets/personajes/${luchador.id}.png`,
+        imageSelect: `/assets/personajes/${luchador.id}.png`,
+        imageBattleFront: `/assets/personajes/battle/${luchador.id}-front.png`,
+        imageBattleBack: `/assets/personajes/battle/${luchador.id}-back.png`,
+        hp: luchador.hp,
+        hpMax: luchador.hpMax,
+        ki: luchador.ki,
+        kiMax: luchador.kiMax,
+        // La defensa protege del siguiente golpe del rival; en su propio turno ya no aplica.
+        defending: luchador.defiende && sim.siguienteActor !== luchador.slot,
+        defeated: luchador.hp <= 0,
+        normalAttack: personaje.ataqueNormal,
+        normalDamage: activo ? previsualizar(state, sim, "normal") : null,
+        specialAttack: personaje.ataqueEspecial,
+        specialDamage: especial,
+        specialCost: personaje.costoEspecial,
     };
 }
 
-function battleView(state) {
-    const [player1, player2] = state.fighters;
-    const finished = player1.hp <= 0 || player2.hp <= 0;
+function battleView(state, acciones = state.actions) {
+    const sim = simular(state, acciones);
+    const vista = { ...state, actions: acciones };
     return {
-        status: finished ? "finished" : "battle",
-        turn: state.turn + 1,
-        winner: finished ? (player1.hp > 0 ? 1 : 2) : null,
-        chargeAmount: CHARGE_AMOUNT,
-        revision: state.visual.revision,
-        pendingImpact: state.visual.pendingImpact,
+        status: sim.terminado ? "finished" : "battle",
+        turn: sim.siguienteActor,
+        winner: sim.terminado ? sim.ganador : null,
+        chargeAmount: 25,
+        revision: state.revision,
+        pendingImpact: state.pendingImpact,
         effect: state.visual.effect,
         moveName: state.visual.moveName,
         actor: state.visual.actor,
         target: state.visual.target,
         messages: state.visual.messages,
-        players: [
-            fighterView(player1, 1, player2),
-            fighterView(player2, 2, player1),
-        ],
+        players: sim.luchadores.map((l) => fighterView(vista, sim, l)),
     };
 }
 
@@ -135,26 +103,23 @@ function selectionView(state) {
     };
 }
 
+function nombre(id) {
+    return catalogo()[id].nombre;
+}
+
 function prepareBattle(state, rematch = false) {
-    const nextRevision = rematch ? state.visual.revision + 1 : 0;
-    state.fighters = state.selected.map(createFighter);
-    state.turn = 0;
-    state.pending = null;
-    const [player1, player2] = state.fighters.map((fighter) => CHARACTER_CATALOG[fighter.id]);
+    state.actions = [];
+    state.pendingImpact = false;
+    state.revision = rematch ? state.revision + 1 : 0;
+    const [uno, dos] = state.selected.map(nombre);
     state.visual = {
         effect: "entrada",
         moveName: "",
         actor: 1,
         target: 2,
-        revision: nextRevision,
-        pendingImpact: false,
         messages: rematch
-            ? [
-                `¡Revancha: ${player1.name} contra ${player2.name}!`,
-                "Vida, KI y estados restaurados.",
-                `¿Qué hará ${player1.name}?`,
-            ]
-            : [`¡${player1.name} contra ${player2.name}!`, `¿Qué hará ${player1.name}?`],
+            ? [`¡Revancha: ${uno} contra ${dos}!`, "Vida, KI y estados restaurados.", `¿Qué hará ${uno}?`]
+            : [`¡${uno} contra ${dos}!`, `¿Qué hará ${uno}?`],
     };
 }
 
@@ -163,165 +128,106 @@ function error(status, message, state) {
 }
 
 function applySelection(state, characterId) {
-    if (!CHARACTER_CATALOG[characterId] || state.selected.length >= 2 ||
-        state.selected.includes(characterId)) {
+    if (!catalogo()[characterId] || state.selected.length >= 2 || state.selected.includes(characterId)) {
         return error(400, "Selección no válida", state);
     }
-
     state.selected.push(characterId);
     if (state.selected.length === 1) {
-        return {
-            status: 200,
-            payload: { status: "next", nextPlayer: 2, unavailableId: characterId },
-            state,
-        };
+        return { status: 200, payload: { status: "next", nextPlayer: 2, unavailableId: characterId }, state };
     }
-
     prepareBattle(state);
     return { status: 200, payload: battleView(state), state };
 }
 
 function applyAction(state, action) {
-    if (state.selected.length !== 2 || state.fighters.length !== 2) {
-        return error(409, "Completa primero la selección", state);
-    }
-    if (state.pending) return error(409, "Hay un impacto pendiente", state);
-    if (state.fighters.some((fighter) => fighter.hp <= 0)) {
-        return error(409, "La batalla ya terminó", state);
-    }
+    if (state.selected.length !== 2) return error(409, "Completa primero la selección", state);
+    if (state.pendingImpact) return error(409, "Hay un impacto pendiente", state);
+    const accion = ACCION_WEB_A_MOTOR[action];
+    if (!accion) return error(400, "Acción no válida", state);
+    const antes = simular(state);
+    if (antes.terminado) return error(409, "La batalla ya terminó", state);
+    if (state.actions.length >= MAX_ACCIONES) return error(409, "La batalla es demasiado larga", state);
 
-    const attacker = state.fighters[state.turn];
-    const attackerStats = CHARACTER_CATALOG[attacker.id];
-    let consumesTurn = false;
-    state.visual.actor = state.turn + 1;
-    state.visual.target = (1 - state.turn) + 1;
-    state.visual.moveName = "";
-    state.visual.messages = [];
-    state.visual.pendingImpact = false;
+    const actorSlot = antes.siguienteActor;
+    const actorId = state.selected[actorSlot - 1];
+    const objetivoSlot = 3 - actorSlot;
+    const personaje = catalogo()[actorId];
+    const despues = simular(state, [...state.actions, accion]);
+    const turno = despues.turnos.at(-1);
 
-    if (action === "normal") {
-        attacker.defending = false;
-        state.visual.effect = "normal";
-        state.visual.moveName = attackerStats.normalAttack;
-        state.visual.messages = [`${attackerStats.name} utilizó ${attackerStats.normalAttack}.`];
-        state.visual.pendingImpact = true;
-        state.pending = { action, turn: state.turn };
-    } else if (action === "special") {
-        attacker.defending = false;
-        if (attacker.ki < attackerStats.specialCost) {
-            state.visual.effect = "sin-ki";
-            state.visual.messages = [
-                `No tienes suficiente KI para ${attackerStats.specialAttack}.`,
-                `¿Qué hará ${attackerStats.name}?`,
-            ];
-        } else {
-            state.visual.effect = "especial";
-            state.visual.moveName = attackerStats.specialAttack;
-            state.visual.messages = [`${attackerStats.name} utilizó ${attackerStats.specialAttack}.`];
-            state.visual.pendingImpact = true;
-            state.pending = { action, turn: state.turn };
-        }
-    } else if (action === "defend") {
-        attacker.defending = true;
-        attacker.ki = clamp(attacker.ki + 10, 0, attackerStats.kiMax);
-        state.visual.effect = "defensa";
-        state.visual.moveName = "Defender";
-        state.visual.target = state.turn + 1;
-        state.visual.messages = [
-            `${attackerStats.name} se está defendiendo.`,
-            `El próximo golpe contra ${attackerStats.name} hará menos daño.`,
-        ];
-        consumesTurn = true;
-    } else if (action === "charge") {
-        attacker.defending = false;
-        const previousKi = attacker.ki;
-        attacker.ki = clamp(attacker.ki + CHARGE_AMOUNT, 0, attackerStats.kiMax);
-        const recoveredKi = attacker.ki - previousKi;
-        state.visual.target = state.turn + 1;
-        if (recoveredKi === 0) {
-            state.visual.effect = "ki-maximo";
-            state.visual.messages = [
-                `El KI de ${attackerStats.name} ya está al máximo.`,
-                `¿Qué hará ${attackerStats.name}?`,
-            ];
-        } else {
-            state.visual.effect = "carga-ki";
-            state.visual.moveName = "Cargar KI";
-            state.visual.messages = [
-                `${attackerStats.name} concentró su energía.`,
-                `${attackerStats.name} recuperó ${recoveredKi} puntos de KI.`,
-            ];
-            consumesTurn = true;
-        }
+    if (turno.estado === "ki_maximo") {
+        state.visual = { effect: "ki-maximo", moveName: "", actor: actorSlot, target: actorSlot,
+            messages: [`El KI de ${personaje.nombre} ya está al máximo.`, `¿Qué hará ${personaje.nombre}?`] };
+        state.revision += 1;
+        return { status: 200, payload: battleView(state), state };
+    }
+    if (turno.estado !== "ejecutado") return error(409, "Acción rechazada por el motor", state);
+
+    const accionesPrevias = state.actions;
+    state.actions = [...state.actions, accion];
+    state.revision += 1;
+    const siguiente = nombre(state.selected[despues.siguienteActor - 1]);
+
+    if (accion === "normal" || (accion === "especial" && !turno.especialSinKi)) {
+        const especial = accion === "especial";
+        const golpe = especial ? personaje.ataqueEspecial : personaje.ataqueNormal;
+        state.pendingImpact = true;
+        state.visual = { effect: especial ? "especial" : "normal", moveName: golpe, actor: actorSlot,
+            target: objetivoSlot, messages: [`${personaje.nombre} utilizó ${golpe}.`] };
+        // Vista anterior al golpe: la web anima y luego pide /combate/impacto.
+        return { status: 200, payload: battleView(state, accionesPrevias), state };
+    }
+    if (accion === "especial") {
+        state.visual = { effect: "sin-ki", moveName: "", actor: actorSlot, target: objetivoSlot, messages: [
+            `No tienes suficiente KI para ${personaje.ataqueEspecial}.`,
+            `${personaje.nombre} pierde el turno.`, `¿Qué hará ${siguiente}?`] };
+    } else if (accion === "defender") {
+        state.visual = { effect: "defensa", moveName: "Defender", actor: actorSlot, target: actorSlot, messages: [
+            `${personaje.nombre} se está defendiendo.`,
+            `El próximo golpe contra ${personaje.nombre} hará menos daño.`, `¿Qué hará ${siguiente}?`] };
     } else {
-        return error(400, "Acción no válida", state);
-    }
-
-    state.visual.revision += 1;
-    if (consumesTurn) {
-        state.turn = 1 - state.turn;
-        state.fighters[state.turn].defending = false;
-        const nextName = CHARACTER_CATALOG[state.fighters[state.turn].id].name;
-        state.visual.messages.push(`¿Qué hará ${nextName}?`);
+        const recuperado = turno.kiDespues - turno.kiAntes;
+        state.visual = { effect: "carga-ki", moveName: "Cargar KI", actor: actorSlot, target: actorSlot, messages: [
+            `${personaje.nombre} concentró su energía.`,
+            `${personaje.nombre} recuperó ${recuperado} puntos de KI.`, `¿Qué hará ${siguiente}?`] };
     }
     return { status: 200, payload: battleView(state), state };
 }
 
 function applyImpact(state) {
-    if (state.selected.length !== 2 || !state.pending || state.pending.turn !== state.turn) {
+    if (state.selected.length !== 2 || !state.pendingImpact || !state.actions.length) {
         return error(409, "No hay un impacto válido pendiente", state);
     }
-
-    const attacker = state.fighters[state.turn];
-    const defender = state.fighters[1 - state.turn];
-    const attackerStats = CHARACTER_CATALOG[attacker.id];
-    const defenderStats = CHARACTER_CATALOG[defender.id];
-    const special = state.pending.action === "special";
-    const damage = estimatedDamage(attacker, defender, special);
-
-    defender.hp = clamp(defender.hp - damage, 0, defenderStats.hpMax);
-    if (special) {
-        attacker.ki = clamp(attacker.ki - attackerStats.specialCost, 0, attackerStats.kiMax);
-    } else {
-        attacker.ki = clamp(attacker.ki + 15, 0, attackerStats.kiMax);
-    }
-
-    state.pending = null;
-    state.visual.pendingImpact = false;
+    const sim = simular(state);
+    const turno = sim.turnos.at(-1);
+    const actorId = state.selected[turno.actor - 1];
+    const objetivoId = state.selected[2 - turno.actor];
+    const dano = turno.hpObjetivoAntes - turno.hpObjetivoDespues;
+    const especial = turno.accion === "especial";
+    state.pendingImpact = false;
+    state.revision += 1;
     state.visual.messages = [
-        `${special ? "¡Impacto especial! " : "¡Impacto! "}${defenderStats.name} recibió ${damage} puntos de daño.`,
+        `${especial ? "¡Impacto especial! " : "¡Impacto! "}${nombre(objetivoId)} recibió ${dano} puntos de daño.`,
     ];
-
-    if (defender.hp <= 0) {
-        state.visual.messages.push(`¡${attackerStats.name} ha ganado la batalla!`);
+    if (sim.terminado) {
+        state.visual.messages.push(sim.ganador === "empate" ? "¡Empate!" : `¡${nombre(actorId)} ha ganado la batalla!`);
     } else {
-        state.turn = 1 - state.turn;
-        state.fighters[state.turn].defending = false;
-        state.visual.messages.push(
-            `¿Qué hará ${CHARACTER_CATALOG[state.fighters[state.turn].id].name}?`
-        );
+        state.visual.messages.push(`¿Qué hará ${nombre(state.selected[sim.siguienteActor - 1])}?`);
     }
     return { status: 200, payload: battleView(state), state };
 }
 
 function handleGameRequest(method, route, state, body = {}) {
     if (method === "GET" && (route === "estado" || route === "combate/estado")) {
-        const payload = state.selected.length < 2 ? selectionView(state) : battleView(state);
+        const payload = state.selected.length < 2 ? selectionView(state)
+            : state.pendingImpact ? battleView(state, state.actions.slice(0, -1)) : battleView(state);
         return { status: 200, payload, state };
     }
-    if (method === "POST" && route === "seleccion") {
-        return applySelection(state, body.characterId);
-    }
-    if (method === "POST" && route === "combate/accion") {
-        return applyAction(state, body.action);
-    }
-    if (method === "POST" && route === "combate/impacto") {
-        return applyImpact(state);
-    }
+    if (method === "POST" && route === "seleccion") return applySelection(state, body.characterId);
+    if (method === "POST" && route === "combate/accion") return applyAction(state, body.action);
+    if (method === "POST" && route === "combate/impacto") return applyImpact(state);
     if (method === "POST" && route === "combate/reiniciar") {
-        if (state.selected.length !== 2) {
-            return error(409, "No hay una batalla para reiniciar", state);
-        }
+        if (state.selected.length !== 2) return error(409, "No hay una batalla para reiniciar", state);
         prepareBattle(state, true);
         return { status: 200, payload: battleView(state), state };
     }
@@ -336,6 +242,17 @@ function encodeState(state) {
     return Buffer.from(JSON.stringify(state), "utf8").toString("base64url");
 }
 
+function estadoValido(state) {
+    const ids = Object.keys(catalogo());
+    return state && Array.isArray(state.selected) && state.selected.length <= 2 &&
+        state.selected.every((id) => ids.includes(id)) && new Set(state.selected).size === state.selected.length &&
+        Array.isArray(state.actions) && state.actions.length <= MAX_ACCIONES &&
+        state.actions.every((a) => Object.values(ACCION_WEB_A_MOTOR).includes(a)) &&
+        (state.selected.length === 2 || state.actions.length === 0) &&
+        Number.isInteger(state.revision) && typeof state.pendingImpact === "boolean" &&
+        state.visual && typeof state.visual === "object" && Array.isArray(state.visual.messages);
+}
+
 function decodeState(cookieHeader = "") {
     const cookies = Object.fromEntries(cookieHeader.split(";").map((entry) => {
         const separator = entry.indexOf("=");
@@ -343,13 +260,9 @@ function decodeState(cookieHeader = "") {
         return [entry.slice(0, separator).trim(), entry.slice(separator + 1)];
     }));
     if (!cookies[COOKIE_NAME]) return createInitialState();
-
     try {
         const state = JSON.parse(Buffer.from(cookies[COOKIE_NAME], "base64url").toString("utf8"));
-        if (!Array.isArray(state.selected) || !Array.isArray(state.fighters) || !state.visual) {
-            return createInitialState();
-        }
-        return state;
+        return estadoValido(state) ? state : createInitialState();
     } catch {
         return createInitialState();
     }
@@ -363,9 +276,14 @@ function requestBody(req) {
 module.exports = function handler(req, res) {
     const route = String(req.query?.route || "").replace(/^\/+|\/+$/g, "");
     const state = decodeState(req.headers.cookie);
-    const result = handleGameRequest(req.method, route, state, requestBody(req));
+    let result;
+    try {
+        result = handleGameRequest(req.method, route, state, requestBody(req));
+    } catch (e) {
+        result = error(500, "El motor no pudo procesar la solicitud", state);
+        console.error(e);
+    }
     const cookie = `${COOKIE_NAME}=${encodeState(result.state)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400; Secure`;
-
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Set-Cookie", cookie);
