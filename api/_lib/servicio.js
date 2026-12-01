@@ -112,10 +112,18 @@ async function cargarPartida(q, uid, id, bloquear = false) {
     return { ...m, participantes, acciones };
 }
 
+// Daño que haría la acción del jugador activo, calculado por el motor sobre una copia.
+function danoPrevisto(a, b, acciones, accion) {
+    const t = motor.simular(a, b, [...acciones, accion]).turnos.at(-1);
+    return t && t.estado === "ejecutado" && !t.especialSinKi ? t.hpObjetivoAntes - t.hpObjetivoDespues : null;
+}
+
 function vistaPartida(p, nickname) {
     const [a, b] = p.participantes;
-    const sim = motor.simular(a.character_id, b.character_id, p.acciones.map((x) => x.action));
+    const lista = p.acciones.map((x) => x.action);
+    const sim = motor.simular(a.character_id, b.character_id, lista);
     const cat = catalogo();
+    const activo = (slot) => !sim.terminado && sim.siguienteActor === slot;
     return {
         id: p.id,
         estado: p.status,
@@ -134,6 +142,8 @@ function vistaPartida(p, nickname) {
             ataqueNormal: cat[l.id].ataqueNormal,
             ataqueEspecial: cat[l.id].ataqueEspecial,
             costoEspecial: cat[l.id].costoEspecial,
+            danoNormal: activo(l.slot) ? danoPrevisto(a.character_id, b.character_id, lista, "normal") : null,
+            danoEspecial: activo(l.slot) ? danoPrevisto(a.character_id, b.character_id, lista, "especial") : null,
         })),
     };
 }

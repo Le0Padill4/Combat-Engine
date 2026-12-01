@@ -1,0 +1,327 @@
+/* Pantallas de cuenta, menú, rankings e historial (C5). Misma paleta y
+   tipografía que la arena: tinta oscura, cian, ámbar y coral. */
+.cuenta-pantalla {
+    display: grid;
+    gap: 18px;
+    padding-top: clamp(28px, 5vw, 64px);
+}
+
+.cuenta-pantalla[hidden],
+.profile-chip[hidden],
+.local-banner[hidden] {
+    display: none;
+}
+
+.cuenta-pantalla h1 {
+    font-size: clamp(2.2rem, 6vw, 4.6rem);
+}
+
+.cuenta-texto,
+.cuenta-nota {
+    max-width: 640px;
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.cuenta-nota {
+    font-size: 0.85rem;
+}
+
+.cuenta-form {
+    display: grid;
+    gap: 8px;
+    max-width: 620px;
+}
+
+.cuenta-form label,
+.cuenta-fila label {
+    color: var(--amber);
+    font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.cuenta-form small {
+    color: var(--muted);
+}
+
+.cuenta-fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.cuenta-fila input,
+.cuenta-fila select {
+    flex: 1 1 220px;
+    min-height: 48px;
+    padding: 10px 14px;
+    color: var(--bone);
+    background: var(--midnight);
+    border: 2px solid var(--border);
+    border-radius: 0;
+    font-size: 1.05rem;
+}
+
+.cuenta-fila select {
+    flex: 0 0 auto;
+}
+
+.cuenta-fila input:focus-visible,
+.cuenta-fila select:focus-visible,
+.cuenta-boton:focus-visible,
+.cuenta-opcion:focus-visible,
+.profile-chip:focus-visible,
+.cuenta-tabs button:focus-visible {
+    outline: 3px solid var(--cyan);
+    outline-offset: 2px;
+}
+
+.cuenta-boton,
+.cuenta-tabs button,
+.profile-chip {
+    min-height: 44px;
+    padding: 9px 16px;
+    color: var(--bone);
+    background: var(--panel);
+    border: 2px solid var(--border);
+    cursor: pointer;
+    font-weight: 700;
+    justify-self: start;
+}
+
+.cuenta-boton:hover,
+.cuenta-tabs button:hover,
+.profile-chip:hover {
+    border-color: var(--cyan);
+}
+
+.profile-chip {
+    min-height: 36px;
+    padding: 6px 12px;
+    color: var(--amber);
+}
+
+.local-banner {
+    margin: 16px 0 0;
+    padding: 10px 14px;
+    color: var(--void);
+    background: var(--amber);
+    font-weight: 700;
+}
+
+.cuenta-estado {
+    min-height: 1.4em;
+    margin: 0;
+    color: var(--muted);
+}
+
+.cuenta-estado.is-error { color: var(--coral); font-weight: 700; }
+.cuenta-estado.is-ok { color: var(--cyan); font-weight: 700; }
+.cuenta-estado.is-carga::before { content: "▸ "; color: var(--cyan); }
+.cuenta-estado.is-vacio {
+    padding: 18px;
+    border: 2px dashed var(--border);
+    color: var(--bone);
+}
+
+.cuenta-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.cuenta-stats div {
+    padding: 14px;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    box-shadow: 4px 4px 0 var(--void);
+}
+
+.cuenta-stats dt {
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.cuenta-stats dd {
+    margin: 4px 0 0;
+    font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+    font-size: 2rem;
+    color: var(--amber);
+}
+
+.cuenta-vacio {
+    margin: 0;
+    color: var(--muted);
+}
+
+.cuenta-menu {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.cuenta-opcion {
+    display: grid;
+    gap: 6px;
+    min-height: 96px;
+    padding: 16px;
+    color: var(--bone);
+    text-align: left;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    cursor: pointer;
+    transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.cuenta-opcion strong {
+    font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cuenta-opcion small {
+    color: var(--muted);
+}
+
+.cuenta-opcion:hover {
+    border-color: var(--cyan);
+    transform: translate(-2px, -2px);
+}
+
+.cuenta-opcion.is-principal {
+    border-color: var(--amber);
+    box-shadow: 6px 6px 0 var(--coral);
+}
+
+.cuenta-barra {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cuenta-tabs {
+    display: flex;
+    gap: 6px;
+}
+
+.cuenta-tabs button[aria-selected="true"] {
+    color: var(--void);
+    background: var(--cyan);
+    border-color: var(--cyan);
+}
+
+.ranking-propio {
+    margin-left: auto;
+    color: var(--amber);
+}
+
+.ranking-tabla-envoltura {
+    overflow-x: auto;
+    border: 2px solid var(--border);
+}
+
+.ranking-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.ranking-tabla th,
+.ranking-tabla td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.ranking-tabla th {
+    color: var(--muted);
+    background: var(--midnight);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.ranking-tabla tr.is-tuyo td {
+    color: var(--void);
+    background: var(--amber);
+    font-weight: 800;
+}
+
+.ranking-personaje {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ranking-personaje img {
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+    image-rendering: pixelated;
+    border: 1px solid var(--border);
+}
+
+.historial-lista {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.historial-lista li {
+    display: grid;
+    grid-template-columns: 110px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+    background: var(--panel);
+    border-left: 6px solid var(--border);
+}
+
+.historial-lista li strong { text-transform: uppercase; letter-spacing: 0.08em; }
+.historial-lista li.is-victoria { border-left-color: var(--cyan); }
+.historial-lista li.is-derrota { border-left-color: var(--coral); }
+.historial-lista li.is-empate { border-left-color: var(--amber); }
+.historial-lista small { color: var(--muted); }
+
+.cuenta-detalle summary {
+    color: var(--cyan);
+    cursor: pointer;
+}
+
+.battle-result__score {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 18px;
+    margin: 6px 0 4px;
+    font-weight: 700;
+}
+
+.battle-result__score strong {
+    color: var(--amber);
+    font-size: 1.3rem;
+}
+
+@media (max-width: 640px) {
+    .historial-lista li { grid-template-columns: 1fr; }
+    .ranking-propio { margin-left: 0; }
+    .cuenta-opcion { min-height: 80px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cuenta-opcion { transition: none; }
+    .cuenta-opcion:hover { transform: none; }
+}

@@ -107,10 +107,13 @@ class CharacterSelection {
         this.confirmButton.addEventListener("click", () => this.confirm());
         this.grid.addEventListener("keydown", (event) => this.handleArrowNavigation(event));
 
+    }
+
+    // Lo llama cuenta.js cuando ya decidió el modo (local o con cuenta).
+    async sincronizar() {
+        this.reset({ player: 1 });
         try {
-            const response = await fetch("/api/estado", { cache: "no-store" });
-            if (!response.ok) throw new Error("Estado no disponible");
-            const state = await response.json();
+            const state = await window.GameApi.actual.estado();
             if (state.status === "battle" || state.status === "finished") {
                 this.complete(state);
                 return;
@@ -141,13 +144,7 @@ class CharacterSelection {
         this.status.textContent = "Confirmando selección…";
 
         try {
-            const response = await fetch("/api/seleccion", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `characterId=${encodeURIComponent(this.selectedId)}`,
-            });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.message || "Selección no válida");
+            const result = await window.GameApi.actual.seleccionar(this.selectedId);
 
             window.gameSelectionState = {
                 player: this.player,
@@ -184,7 +181,10 @@ class CharacterSelection {
 
     updatePlayerCopy() {
         this.playerIndicator.textContent = `P${this.player}`;
-        this.title.textContent = `Jugador ${this.player}, selecciona tu personaje`;
+        const cuenta = window.GameApi?.actual?.modo === "cuenta";
+        this.title.textContent = cuenta
+            ? (this.player === 1 ? "Elige tu personaje" : "Elige el rival (invitado local)")
+            : `Jugador ${this.player}, selecciona tu personaje`;
         this.instructions.textContent = this.player === 1
             ? "Elige una tarjeta y confirma para entrar a la arena."
             : "Elige un combatiente distinto para completar el enfrentamiento.";
@@ -253,4 +253,7 @@ class CharacterSelection {
 }
 
 const battleScreen = new BattleScreen(document.querySelector("#battle-screen"));
-new CharacterSelection(battleScreen).init();
+const characterSelection = new CharacterSelection(battleScreen);
+characterSelection.init();
+window.juego = { battleScreen, characterSelection };
+window.dispatchEvent(new CustomEvent("juego:listo"));

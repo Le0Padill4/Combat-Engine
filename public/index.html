@@ -7,10 +7,13 @@
     <title>Proyecto Final · Arena de combate</title>
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/battle.css">
+    <link rel="stylesheet" href="/cuenta.css">
     <script src="/attack-animations.js" defer></script>
     <script src="/attack-effects.js" defer></script>
+    <script src="/juego-api.js" defer></script>
     <script src="/battle.js" defer></script>
     <script src="/app.js" defer></script>
+    <script src="/cuenta.js" defer></script>
 </head>
 <body>
     <div class="arena-shell">
@@ -19,10 +22,119 @@
             <div class="game-header__status" aria-label="Progreso de selección">
                 <span class="game-header__round">Ronda de selección</span>
                 <span class="game-header__player" id="player-indicator">P1</span>
+                <button id="profile-chip" class="profile-chip" type="button" hidden aria-label="Ir al menú principal">
+                    <span aria-hidden="true">◆</span> <span id="profile-chip-name"></span>
+                </button>
             </div>
         </header>
 
-        <main id="selection-screen" class="selection" aria-labelledby="selection-title">
+        <p id="local-banner" class="local-banner" hidden>
+            Modo local: el ranking global no está disponible en este servidor. Las partidas no se guardan.
+        </p>
+
+        <main id="welcome-screen" class="cuenta-pantalla" aria-labelledby="welcome-title" hidden>
+            <p class="selection__eyebrow">Bienvenido a la arena</p>
+            <h1 id="welcome-title">Elige tu nickname</h1>
+            <p class="cuenta-texto">Tu nickname aparece en el ranking global. No pedimos correo ni contraseña:
+                tu cuenta queda guardada en este navegador.</p>
+            <form id="welcome-form" class="cuenta-form" novalidate>
+                <label for="nickname-input">Nickname</label>
+                <div class="cuenta-fila">
+                    <input id="nickname-input" name="nickname" autocomplete="nickname" maxlength="20"
+                        placeholder="Ej.: Dragon_77" pattern="[A-Za-z0-9_]{3,20}" required>
+                    <button id="welcome-submit" class="confirm-button" type="submit"><span>Entrar</span><span aria-hidden="true">→</span></button>
+                </div>
+                <small>3 a 20 caracteres: letras, números o guion bajo.</small>
+                <p id="welcome-status" class="cuenta-estado" aria-live="polite"></p>
+            </form>
+            <details class="cuenta-detalle">
+                <summary>¿Ya tenías una cuenta con correo vinculado?</summary>
+                <form id="recover-form" class="cuenta-form" novalidate>
+                    <label for="recover-email">Correo vinculado</label>
+                    <div class="cuenta-fila">
+                        <input id="recover-email" type="email" autocomplete="email" required>
+                        <button class="cuenta-boton" type="submit">Enviar enlace</button>
+                    </div>
+                    <p id="recover-status" class="cuenta-estado" aria-live="polite"></p>
+                </form>
+            </details>
+        </main>
+
+        <main id="menu-screen" class="cuenta-pantalla" aria-labelledby="menu-title" hidden>
+            <p class="selection__eyebrow">Menú principal</p>
+            <h1 id="menu-title"><span id="menu-nickname"></span></h1>
+            <p id="menu-status" class="cuenta-estado" aria-live="polite"></p>
+            <dl id="menu-stats" class="cuenta-stats"></dl>
+            <nav class="cuenta-menu" aria-label="Opciones">
+                <button id="menu-play" class="cuenta-opcion is-principal" type="button" data-foco>
+                    <strong>Jugar</strong><small>Tú (P1) contra un invitado local. Ganar suma 3 puntos.</small></button>
+                <button id="menu-ranking" class="cuenta-opcion" type="button">
+                    <strong>Ranking global</strong><small>Jugadores de todos los dispositivos</small></button>
+                <button id="menu-characters" class="cuenta-opcion" type="button">
+                    <strong>Ranking de personajes</strong><small>Qué personaje gana más</small></button>
+                <button id="menu-history" class="cuenta-opcion" type="button">
+                    <strong>Historial</strong><small>Tus partidas terminadas</small></button>
+                <button id="menu-profile" class="cuenta-opcion" type="button">
+                    <strong>Perfil</strong><small>Nickname y recuperación de cuenta</small></button>
+            </nav>
+            <p class="cuenta-nota">Clasificación de partidas locales: el rival juega en el mismo dispositivo, así que no
+                garantiza integridad competitiva.</p>
+        </main>
+
+        <main id="ranking-screen" class="cuenta-pantalla" aria-labelledby="ranking-title" hidden>
+            <div class="cuenta-barra">
+                <button class="cuenta-boton" type="button" data-volver-menu>← Menú</button>
+                <div role="tablist" aria-label="Tipo de ranking" class="cuenta-tabs">
+                    <button role="tab" type="button" data-ranking="jugadores">Jugadores</button>
+                    <button role="tab" type="button" data-ranking="personajes">Personajes</button>
+                </div>
+            </div>
+            <h1 id="ranking-title">Ranking global</h1>
+            <div class="cuenta-fila">
+                <label for="ranking-k">Mostrar Top</label>
+                <select id="ranking-k">
+                    <option value="5">5</option><option value="10" selected>10</option>
+                    <option value="25">25</option><option value="50">50</option><option value="100">100</option>
+                </select>
+                <button id="ranking-refresh" class="cuenta-boton" type="button">Actualizar</button>
+                <strong id="ranking-own" class="ranking-propio"></strong>
+            </div>
+            <p id="ranking-status" class="cuenta-estado" aria-live="polite"></p>
+            <div class="ranking-tabla-envoltura">
+                <table class="ranking-tabla"><thead id="ranking-head"></thead><tbody id="ranking-body"></tbody></table>
+            </div>
+            <p id="ranking-source" class="cuenta-nota"></p>
+        </main>
+
+        <main id="history-screen" class="cuenta-pantalla" aria-labelledby="history-title" hidden>
+            <button class="cuenta-boton" type="button" data-volver-menu>← Menú</button>
+            <h1 id="history-title">Historial</h1>
+            <p id="history-status" class="cuenta-estado" aria-live="polite"></p>
+            <ul id="history-list" class="historial-lista"></ul>
+        </main>
+
+        <main id="profile-screen" class="cuenta-pantalla" aria-labelledby="profile-title" hidden>
+            <button class="cuenta-boton" type="button" data-volver-menu>← Menú</button>
+            <h1 id="profile-title">Perfil</h1>
+            <form id="profile-nick-form" class="cuenta-form" novalidate>
+                <label for="profile-nick">Nickname</label>
+                <div class="cuenta-fila">
+                    <input id="profile-nick" maxlength="20" required>
+                    <button class="cuenta-boton" type="submit">Guardar</button>
+                </div>
+            </form>
+            <p id="profile-anon" class="cuenta-texto"></p>
+            <form id="profile-email-form" class="cuenta-form" novalidate>
+                <label for="profile-email">Vincular correo (opcional, solo para recuperar la cuenta)</label>
+                <div class="cuenta-fila">
+                    <input id="profile-email" type="email" autocomplete="email">
+                    <button class="cuenta-boton" type="submit">Vincular</button>
+                </div>
+            </form>
+            <p id="profile-status" class="cuenta-estado" aria-live="polite"></p>
+        </main>
+
+        <main id="selection-screen" class="selection" aria-labelledby="selection-title" hidden>
             <div class="selection__intro">
                 <p class="selection__eyebrow">Elige a tu combatiente</p>
                 <h1 id="selection-title">Selecciona tu personaje</h1>
