@@ -87,7 +87,24 @@
             : { id: "strike", kind: "strike", component: "impact", duration: 960, impactAt: 620, accent: "#ffc857", match: "fallback" };
     }
 
+    // Imágenes personalizadas por tipo de acción. "normal" es el ataque y
+    // "especial" la definitiva. Se prueba cada ruta en orden; si ninguna existe
+    // se mantiene la animación propia del movimiento (catálogo de arriba).
+    const logoEffects = Object.freeze({
+        normal: Object.freeze([
+            "/assets/efectos/ataque.png",
+            "/assets/efectos/ataque.svg",
+            "/assets/efectos/ataque.webp",
+        ]),
+        especial: Object.freeze([
+            "/assets/efectos/definitiva.png",
+            "/assets/efectos/definitiva.svg",
+            "/assets/efectos/definitiva.webp",
+        ]),
+    });
+
     global.AttackAnimationCatalog = Object.freeze({
+        logoEffects,
         exact,
         keywordRules,
         normalizeMoveName,

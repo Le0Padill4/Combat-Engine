@@ -23,4 +23,4 @@ jobs:
       - name: Build C++17 game
         run: cmake --build build --config Release
       - name: Run Node contract tests
-        run: node --test tests/battle-contract.test.js tests/vercel-api.test.js
+        run: node --test tests/battle-contract.test.js tests/vercel-api.test.js tests/logo-effects.test.js
