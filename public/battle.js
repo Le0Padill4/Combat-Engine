@@ -442,9 +442,11 @@ class BattleResult {
             <p class="battle-result__outcome">Combate finalizado</p>
             <h1 id="battle-result-title"></h1>
             <span class="battle-result__detail"></span>
+            <div class="battle-result__score" hidden></div>
             <div class="battle-result__actions">
                 <button type="button" data-result-action="replay">Volver a jugar</button>
                 <button type="button" data-result-action="selection">Volver a selección</button>
+                <button type="button" data-result-action="menu" hidden>Menú principal</button>
             </div>
         `;
         this.outcome = this.element.querySelector(".battle-result__outcome");
@@ -454,15 +456,35 @@ class BattleResult {
         this.replayButton = this.element.querySelector('[data-result-action="replay"]');
         this.replayButton.addEventListener("click", onReplay);
         this.element.querySelector('[data-result-action="selection"]').addEventListener("click", onSelection);
+        this.score = this.element.querySelector(".battle-result__score");
+        this.menuButton = this.element.querySelector('[data-result-action="menu"]');
+        this.menuButton.addEventListener("click", () => window.dispatchEvent(new CustomEvent("juego:menu")));
     }
 
     show(state) {
         const winner = state.players.find((fighter) => fighter.slot === state.winner);
-        const playerWon = winner.slot === 1;
-        this.outcome.textContent = playerWon ? "Victoria del jugador" : "Derrota del jugador";
-        this.title.textContent = `${winner.name} gana`;
-        this.detail.textContent = `Jugador ${winner.slot} conserva ${winner.hp} PV.`;
-        this.element.classList.toggle("is-defeat", !playerWon);
+        const playerWon = Boolean(winner) && winner.slot === 1;
+        if (winner) {
+            this.outcome.textContent = playerWon ? "Victoria del jugador" : "Derrota del jugador";
+            this.title.textContent = `${winner.name} gana`;
+            this.detail.textContent = `Jugador ${winner.slot} conserva ${winner.hp} PV.`;
+        } else {
+            this.outcome.textContent = "Empate";
+            this.title.textContent = "Nadie queda en pie";
+            this.detail.textContent = "Los dos combatientes cayeron a la vez.";
+        }
+        this.element.classList.toggle("is-defeat", Boolean(winner) && !playerWon);
+        const cuenta = window.GameApi?.actual?.modo === "cuenta";
+        this.menuButton.hidden = !cuenta;
+        this.element.querySelector('[data-result-action="selection"]').hidden = cuenta;
+        const r = state.cuentaResultado;
+        this.score.hidden = !r;
+        if (r) {
+            const ganados = r.puntosObtenidos === null ? "Resultado ya registrado"
+                : `+${r.puntosObtenidos} punto${r.puntosObtenidos === 1 ? "" : "s"}`;
+            this.score.innerHTML = `<strong>${ganados}</strong><span>Total ${r.puntosTotales} pts</span>` +
+                `<span>${r.posicion ? `Posición #${r.posicion}` : "Sin posición"}</span>`;
+        }
         this.setBusy(false);
         this.element.hidden = false;
         this.replayButton.focus();
@@ -593,11 +615,7 @@ class BattleScreen {
         const messageTask = this.dialog.show(pendingState.messages || []);
         await Promise.resolve(this.arena.playEffect(pendingState));
 
-        const response = await fetch("/api/combate/impacto", { method: "POST" });
-        const resolvedState = await response.json();
-        if (!response.ok) {
-            throw new Error(resolvedState.message || "No se pudo resolver el impacto");
-        }
+        const resolvedState = await window.GameApi.actual.impacto();
 
         this.arena.update(resolvedState);
         this.arena.showDamage(pendingState, resolvedState);
@@ -626,13 +644,7 @@ class BattleScreen {
         );
 
         try {
-            const response = await fetch("/api/combate/accion", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `action=${encodeURIComponent(action)}`,
-            });
-            const state = await response.json();
-            if (!response.ok) throw new Error(state.message || "No se pudo ejecutar la acción");
+            const state = await window.GameApi.actual.accion(action);
             if (state.pendingImpact) {
                 await this.resolvePendingAttack(state);
             } else {
@@ -655,9 +667,7 @@ class BattleScreen {
         this.busy = true;
         this.result.setBusy(true);
         try {
-            const response = await fetch("/api/combate/reiniciar", { method: "POST" });
-            const state = await response.json();
-            if (!response.ok) throw new Error(state.message || "No se pudo reiniciar la batalla");
+            const state = await window.GameApi.actual.reiniciar();
             await this.start(state);
         } catch (error) {
             this.busy = false;
@@ -670,9 +680,7 @@ class BattleScreen {
         this.busy = true;
         this.result.setBusy(true);
         try {
-            const response = await fetch("/api/seleccion/reiniciar", { method: "POST" });
-            const state = await response.json();
-            if (!response.ok) throw new Error(state.message || "No se pudo volver a selección");
+            const state = await window.GameApi.actual.volverSeleccion();
             this.resetVisualState();
             this.element.hidden = true;
             document.body.classList.remove("is-battling");

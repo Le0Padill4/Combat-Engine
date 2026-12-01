@@ -3,8 +3,13 @@
 
 #include "personaje.h"
 
-enum class AccionCombate { normal, especial, defender };
-enum class EstadoTurno { ejecutado, combate_terminado, accion_invalida, mismo_personaje };
+// cargar_ki es una extensión posterior a la entrega (acción "Cargar KI" de la
+// web): +kCargaKi de Ki, consume turno, quita la defensa. Valor explícito 10
+// para no reutilizar el 3, que las pruebas originales usan como acción inválida.
+enum class AccionCombate { normal, especial, defender, cargar_ki = 10 };
+enum class EstadoTurno { ejecutado, combate_terminado, accion_invalida, mismo_personaje, ki_maximo };
+
+constexpr int kCargaKi = 25;
 
 struct ResultadoTurno {
     EstadoTurno estado;
