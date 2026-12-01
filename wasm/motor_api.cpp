@@ -9,7 +9,7 @@
 //   top_personajes <k>      top_jugadores <k>
 //   personaje <id>          jugador <uuid>
 //   historial <n>           verificar           reiniciar <capacidad>
-// <acciones> = lista separada por comas (normal, especial, defender) o "-".
+// <acciones> = lista separada por comas (normal, especial, defender, cargar_ki) o "-".
 // La respuesta son líneas TAB; la primera es "ok" o "error\t<motivo>".
 
 #include "combate.h"
@@ -70,6 +70,7 @@ const char* nombre_accion(AccionCombate a) {
         case AccionCombate::normal: return "normal";
         case AccionCombate::especial: return "especial";
         case AccionCombate::defender: return "defender";
+        case AccionCombate::cargar_ki: return "cargar_ki";
     }
     return "?";
 }
@@ -81,6 +82,7 @@ bool leer_acciones(const std::string& texto, std::vector<AccionCombate>& out, st
         if (t == "normal") out.push_back(AccionCombate::normal);
         else if (t == "especial") out.push_back(AccionCombate::especial);
         else if (t == "defender") out.push_back(AccionCombate::defender);
+        else if (t == "cargar_ki") out.push_back(AccionCombate::cargar_ki);
         else { error = "accion_desconocida"; return false; }
         if (out.size() > kMaxAcciones) { error = "demasiadas_acciones"; return false; }
     }
@@ -103,6 +105,7 @@ const char* nombre_estado_turno(EstadoTurno e) {
         case EstadoTurno::combate_terminado: return "combate_terminado";
         case EstadoTurno::accion_invalida: return "accion_invalida";
         case EstadoTurno::mismo_personaje: return "mismo_personaje";
+        case EstadoTurno::ki_maximo: return "ki_maximo";
     }
     return "?";
 }

@@ -8,7 +8,7 @@ const test = require("node:test");
 const motor = require("../../api/_motor/motor.js");
 
 const IDS = ["personaje-1", "personaje-2", "personaje-3", "personaje-4"];
-const ACCIONES = ["normal", "especial", "defender"];
+const ACCIONES = ["normal", "especial", "defender", "cargar_ki"];
 
 function generador(semilla) {
     let s = semilla >>> 0;
@@ -23,7 +23,7 @@ function peticiones(n, semilla) {
         let b = IDS[Math.floor(r() * 4)];
         if (b === a) b = IDS[(IDS.indexOf(a) + 1) % 4];
         const largo = Math.floor(r() * 60);
-        const acciones = Array.from({ length: largo }, () => ACCIONES[Math.floor(r() * 3)]);
+        const acciones = Array.from({ length: largo }, () => ACCIONES[Math.floor(r() * 4)]);
         const lista = acciones.length ? acciones.join(",") : "-";
         out.push(["simular", a, b, lista].join("\t"));
         const jugadorA = r() < 0.7 ? `jugador-${Math.floor(r() * 6)}` : "-";

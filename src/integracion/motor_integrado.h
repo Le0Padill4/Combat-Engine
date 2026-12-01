@@ -65,7 +65,8 @@ public:
         if (claves_.count(clave)) return {EstadoCombate::clave_duplicada};
         for (const auto accion : acciones)
             if (accion != AccionCombate::normal && accion != AccionCombate::especial &&
-                accion != AccionCombate::defender) return {EstadoCombate::accion_invalida};
+                accion != AccionCombate::defender && accion != AccionCombate::cargar_ki)
+                return {EstadoCombate::accion_invalida};
         // Los ataques especiales existentes multiplican el ataque por dos en int.
         // Rechazamos preventivamente valores que harían indefinida esa operación.
         for (const auto accion : acciones)

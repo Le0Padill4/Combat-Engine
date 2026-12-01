@@ -33,4 +33,4 @@ jobs:
       - name: Compilar el mismo adaptador en nativo
         run: g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -DMOTOR_CLI -Isrc/headers -Isrc/combat -Isrc/integracion wasm/motor_api.cpp src/personajes/*.cpp src/combat/turno.cpp src/combat/combate.cpp -o /tmp/motor_cli
       - name: Diferencial Wasm vs nativo y pruebas de aceptación
-        run: MOTOR_CLI=/tmp/motor_cli node --test tests/wasm/*.test.js
+        run: MOTOR_CLI=/tmp/motor_cli node --test tests/wasm/*.test.js tests/web-motor-contrato.test.js

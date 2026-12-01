@@ -46,5 +46,10 @@
                 }
             ]
         }
-    ]
+    ],
+    "functions": {
+        "api/game.js": {
+            "includeFiles": "api/_motor/**"
+        }
+    }
 }
