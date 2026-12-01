@@ -4,6 +4,10 @@
     "cleanUrls": true,
     "rewrites": [
         {
+            "source": "/api/v1/:path*",
+            "destination": "/api/v1?path=:path*"
+        },
+        {
             "source": "/api/estado",
             "destination": "/api/game?route=estado"
         },
@@ -49,6 +53,9 @@
     ],
     "functions": {
         "api/game.js": {
+            "includeFiles": "api/_motor/**"
+        },
+        "api/v1.js": {
             "includeFiles": "api/_motor/**"
         }
     }
